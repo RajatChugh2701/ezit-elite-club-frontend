@@ -296,6 +296,9 @@ export interface Visit {
   startOtpVerified: boolean
   endOtpVerified: boolean
   trackingOverride?: boolean
+  paused?: boolean
+  peNotes?: { id: ID; at: ISODateTime; text: string; attachment?: string }[]
+  expenses?: { id: ID; at: ISODateTime; label: string; amount: number }[]
   events: { id: ID; stage: VisitStage | 'delay' | 'escalation' | 'note'; at: ISODateTime; note: string }[]
 }
 
@@ -597,6 +600,8 @@ export interface Application {
 export interface SessionState {
   loggedIn: boolean
   actorId: 'member' | ID
+  portal?: 'member' | 'pe' | 'admin'
+  staffRole?: StaffRole
   startedAt?: ISODateTime
   lastStepUpAt?: ISODateTime
   expiredNotice?: boolean
@@ -628,6 +633,70 @@ export interface AppState {
   applications: Application[]
   session: SessionState
   counters: Record<string, number>
+  ops: OpsState
 }
 
 export type Result<T = undefined> = { ok: true; data: T } | { ok: false; error: string }
+
+// ---------- Operations / admin (internal portals) ----------
+export type StaffRole = 'super_admin' | 'ops_supervisor' | 'finance' | 'compliance' | 'corporate_admin'
+
+export interface OpsMember {
+  id: ID; memberNo: string; name: string; planCode: string; category: MemberCategory; city: CityId
+  status: MembershipStatus; since: ISODate; peId: ID; corporateId?: ID
+  hoursUsed: number; hoursTotal: number; consultUsed: number; unpaidINR: number; email: string
+}
+
+export interface CorporateAccount {
+  id: ID; name: string; contact: string; planCode: string; seats: number; contractEnd: ISODate; status: 'active' | 'onboarding'
+  roster: { id: ID; name: string; employeeId: string; status: 'invited' | 'pending_approval' | 'active' | 'removed' }[]
+}
+
+export type JobStatus = 'unassigned' | 'assigned' | 'in_progress' | 'completed' | 'exception'
+export interface OpsJob {
+  id: ID; memberName: string; service: string; city: CityId; date: ISODate; start: string; end: string
+  peId?: ID; status: JobStatus; priority: 'standard' | 'priority' | 'urgent'; slaDue: ISODateTime; exception?: string
+}
+
+export interface VisitorRequest {
+  id: ID; corporateId: ID; visitorName: string; company: string; role: string; city: CityId; from: ISODate; to: ISODate
+  engagement: 'dedicated' | 'fractional'; hours: number; purpose: string; meetings: string; requirements: string; confidentiality: boolean
+  budgetINR: number; quoteINR: number; invoiceEntity: string; assignedPe?: ID
+  status: 'awaiting_budget_approval' | 'confirmed' | 'in_progress' | 'completed' | 'declined'
+  timeline: TimelineEvent[]
+}
+
+export interface Partner {
+  id: ID; name: string; type: 'lending' | 'asset_tracing' | 'legal' | 'insurance'; status: 'active' | 'onboarding' | 'suspended'
+  slaDays: number; casesOpen: number; avgTatDays: number; credentialsVerified: boolean; payoutReconciled: boolean
+}
+
+export interface ConfigChange {
+  id: ID; area: 'plan' | 'benefit' | 'catalogue' | 'policy' | 'eligibility' | 'approval'; target: string; field: string
+  from: string; to: string; reason: string; effectiveFrom: ISODate; proposedBy: StaffRole; at: ISODateTime
+  status: 'pending' | 'approved' | 'rejected'; decidedBy?: StaffRole; decidedAt?: ISODateTime
+}
+
+export interface StaffUser { id: ID; name: string; role: StaffRole; city?: CityId; status: 'active' | 'disabled'; mfa: boolean; lastLogin: ISODateTime }
+
+export interface AuditEntry { id: ID; at: ISODateTime; actor: string; role: string; action: string; entity: string; detail?: string }
+
+export interface Enquiry {
+  id: ID; kind: 'invite' | 'corporate' | 'contact'; name: string; email: string; phone: string; city?: string; interest?: string
+  company?: string; code?: string; message?: string; at: ISODateTime; status: 'new' | 'contacted' | 'closed'
+}
+
+export interface OpsState {
+  members: OpsMember[]
+  corporates: CorporateAccount[]
+  jobs: OpsJob[]
+  visitors: VisitorRequest[]
+  partners: Partner[]
+  configChanges: ConfigChange[]
+  staff: StaffUser[]
+  audit: AuditEntry[]
+  enquiries: Enquiry[]
+  execStatus: Record<ID, 'available' | 'on_leave' | 'off_shift'>
+  catalogueDisabled: string[]
+  settings: { sessionTimeoutMin: number; retentionDays: number; otpTtlSec: number; maintenanceBanner: boolean; aiAssistantEnabled: boolean }
+}

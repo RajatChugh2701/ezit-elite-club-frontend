@@ -147,7 +147,9 @@ export function Notice({ tone = 'info', title, children, className, action }: { 
 }
 
 // ---------- Forms ----------
-const fieldBase = 'w-full rounded-xl border border-line2 bg-bg2 px-3.5 text-[14.5px] text-ivory placeholder:text-dim transition-colors hover:border-dim focus:border-gold focus:outline-none aria-[invalid=true]:border-bad'
+// Width defaults to full unless the caller sets one (avoids w-full vs w-44 cascade conflicts).
+const hasW = (c?: string) => !!c && /(^|\s)(w-|max-w-|min-w-)/.test(c)
+const fieldBase = 'rounded-xl border border-line2 bg-bg2 px-3.5 text-[14.5px] text-ivory placeholder:text-dim transition-colors hover:border-dim focus:border-gold focus:outline-none aria-[invalid=true]:border-bad'
 
 export function Field({ label, hint, error, required, children, className, htmlFor }: { label: ReactNode; hint?: ReactNode; error?: string; required?: boolean; children: ReactNode; className?: string; htmlFor?: string }) {
   return (
@@ -162,13 +164,13 @@ export function Field({ label, hint, error, required, children, className, htmlF
 }
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }>(function Input({ className, invalid, ...rest }, ref) {
-  return <input ref={ref} aria-invalid={invalid || undefined} className={cx(fieldBase, 'h-11', className)} {...rest} />
+  return <input ref={ref} aria-invalid={invalid || undefined} className={cx(fieldBase, !hasW(className) && 'w-full', /(^|\s)h-/.test(className ?? '') ? undefined : 'h-11', className)} {...rest} />
 })
 export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement> & { invalid?: boolean }>(function Select({ className, invalid, children, ...rest }, ref) {
-  return <select ref={ref} aria-invalid={invalid || undefined} className={cx(fieldBase, 'h-11 pr-8', className)} {...rest}>{children}</select>
+  return <select ref={ref} aria-invalid={invalid || undefined} className={cx(fieldBase, !hasW(className) && 'w-full', /(^|\s)h-/.test(className ?? '') ? undefined : 'h-11', 'pr-8', className)} {...rest}>{children}</select>
 })
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement> & { invalid?: boolean }>(function Textarea({ className, invalid, ...rest }, ref) {
-  return <textarea ref={ref} aria-invalid={invalid || undefined} className={cx(fieldBase, 'min-h-24 py-2.5', className)} {...rest} />
+  return <textarea ref={ref} aria-invalid={invalid || undefined} className={cx(fieldBase, 'w-full min-h-24 py-2.5', className)} {...rest} />
 })
 
 export function Checkbox({ checked, onChange, label, description, disabled, id }: { checked: boolean; onChange: (v: boolean) => void; label: ReactNode; description?: ReactNode; disabled?: boolean; id?: string }) {
@@ -238,7 +240,7 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
     <div role="radiogroup" aria-label={label} className="inline-flex rounded-full border border-line bg-bg2 p-1">
       {options.map(o => (
         <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)}
-          className={cx('rounded-full px-3.5 py-1.5 text-[13px] transition-colors', value === o.value ? 'bg-raised text-ivory shadow-sm ring-1 ring-line2' : 'text-mute hover:text-ivory')}>
+          className={cx('whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] transition-colors', value === o.value ? 'bg-raised text-ivory shadow-sm ring-1 ring-line2' : 'text-mute hover:text-ivory')}>
           {o.label}
         </button>
       ))}

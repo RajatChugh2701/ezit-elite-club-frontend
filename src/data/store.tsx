@@ -7,6 +7,8 @@ import type {
   FinanceCase, FinanceCaseKind, LedgerEntry, Message, Result, ServiceRequest, SupportCase, SupportType, TimelineEvent, VaultDocument, RequestStatus, Quote,
 } from './types'
 import { createSeed, STATE_VERSION } from './seed'
+import { opsActions } from './opsActions'
+import type { StaffRole } from './types'
 import {
   actor, balance, canApprove, canRequestService, canTrackVisit, canUseVisitOtp, cancellationOutcome, consultCreditFree, delegateActive,
   expertSlots, getDocument, heldFor, inviteExpiresAt, invoiceTotals, serviceSlots, STATUS_FLOW, STATUS_LABEL, apptStart,
@@ -37,6 +39,8 @@ function nextId(s: AppState, key: string, prefix: string) {
   return `${prefix}-${s.counters[key]}`
 }
 const actorName = (s: AppState) => {
+  if (s.session.portal === 'pe') return execById(s.session.actorId)?.name ?? 'Personal Executive'
+  if (s.session.portal === 'admin') return s.ops.staff.find(x => x.role === s.session.staffRole)?.name ?? 'Staff'
   const a = actor(s)
   return a.kind === 'member' ? s.member.name : `${a.name} (delegate)`
 }
@@ -147,21 +151,22 @@ function useStoreImpl() {
       completeLogin(actorId: string, code: string) {
         if (!otpService.verify(code)) return fail('That code is incorrect or has expired. Use the development code shown.')
         return mutate(s => {
-          s.session = { loggedIn: true, actorId, startedAt: nowISO(), lastStepUpAt: nowISO() }
+          s.session = { loggedIn: true, actorId, portal: 'member', startedAt: nowISO(), lastStepUpAt: nowISO() }
           const cur = s.security.sessions.find(x => x.current)
           if (cur) cur.lastActive = nowISO()
           return ok(undefined)
         })
       },
-      demoLogin(actorId: string = 'member') {
+      demoLogin(actorId: string = 'member', portal: 'member' | 'pe' | 'admin' = 'member', staffRole?: StaffRole) {
         return mutate(s => {
-          s.session = { loggedIn: true, actorId, startedAt: nowISO(), lastStepUpAt: nowISO() }
+          s.session = { loggedIn: true, actorId, portal, staffRole, startedAt: nowISO(), lastStepUpAt: nowISO() }
+          if (portal === 'admin') s.ops.audit.unshift({ id: nextId(s, 'audit', 'AUD'), at: nowISO(), actor: actorName(s), role: staffRole ?? '', action: 'Signed in (demo)', entity: 'Admin portal' })
           return ok(undefined)
         })
       },
       logout(expired = false) {
         return mutate(s => {
-          s.session = { loggedIn: false, actorId: 'member', expiredNotice: expired }
+          s.session = { loggedIn: false, actorId: 'member', portal: 'member', expiredNotice: expired }
           return ok(undefined)
         })
       },
@@ -446,13 +451,14 @@ function useStoreImpl() {
         return mutate(s => {
           const a = s.appointments.find(x => x.id === apptId)
           if (!a?.visit) return fail('This booking has no visit to track.')
-          if (!canTrackVisit(s, a)) return fail('You are not authorised to view this visit.')
+          const isPE = s.session.portal === 'pe' && a.peId === s.session.actorId
+          if (!isPE && !canTrackVisit(s, a)) return fail('You are not authorised to view this visit.')
           const v = a.visit
           const r = s.requests.find(x => x.id === a.requestId)
           const pe = execName(a.peId)
           const push = (stage: NonNullable<typeof v>['events'][number]['stage'], note: string) => v.events.push({ id: nextId(s, 'event', 'VE'), stage, at: nowISO(), note })
           const otpOk = () => {
-            if (!canUseVisitOtp(s, a)) return 'You do not have OTP approval rights for this visit.'
+            if (!isPE && !canUseVisitOtp(s, a)) return 'You do not have OTP approval rights for this visit.'
             if (!payload?.otp || payload.otp.trim() !== DEV_OTP) return 'Incorrect OTP. The development OTP is shown on screen.'
             return undefined
           }
@@ -1018,6 +1024,8 @@ function useStoreImpl() {
       newApplicationId() {
         return 'APP-' + Date.now().toString(36).toUpperCase()
       },
+
+      ...opsActions(mutate, later),
 
       resetDemo() {
         const fresh = createSeed()

@@ -1,31 +1,35 @@
 @import "tailwindcss";
 
-/* Design tokens. Fonts: Inter + Playfair Display (both SIL OFL, Google Fonts). */
+/* Design tokens. Fonts: Inter + Playfair Display (both SIL OFL, Google Fonts).
+   Token names are semantic-by-history: `gold` is the brand ACCENT (cyan in dark, deep teal in light),
+   `ivory` is primary text. Dark values follow the EZIT ELITE brand palette exactly. */
 @theme {
-  --color-bg: #0b0f0d;
-  --color-bg2: #121815;
-  --color-surface: #191f1b;
-  --color-raised: #1f2621;
-  --color-line: #2a312c;
-  --color-line2: #343c36;
-  --color-gold: #c8a65d;
-  --color-gold-soft: #e1ca91;
-  --color-gold-deep: #9c7f3f;
-  --color-ivory: #f5f1e8;
-  --color-mute: #aaafa8;
-  --color-dim: #8b9189;
-  --color-sage: #758a73;
-  --color-sage-soft: #a3b8a0;
-  --color-ok: #8fc28a;
-  --color-warn: #e0bb6a;
-  --color-bad: #e5917f;
-  --color-info: #93b6cc;
-  --color-on-gold: #0b0f0d;
-  --color-scrim: rgb(0 0 0 / 0.7);
-  --color-map: #0f1411;
-  --color-map-grid: #1b221d;
-  --color-map-road: #202923;
-  --color-map-track: #2f3a32;
+  --color-bg: #07080b;
+  --color-bg2: #0a0c10;
+  --color-surface: #0e1117;
+  --color-raised: #131821;
+  --color-line: #202630;
+  --color-line2: #2b3340;
+  --color-gold: #4cc6ea;
+  --color-gold-soft: #8adbf2;
+  --color-gold-deep: #2e9cbf;
+  --color-ivory: #f2f4f7;
+  --color-mute: #9298a3;
+  --color-dim: #7c838f;
+  --color-sage: #1b2532;
+  --color-sage-soft: #8fa9c7;
+  --color-ok: #7cd3e8;
+  --color-warn: #d9c79a;
+  --color-bad: #e37d7d;
+  --color-info: #8fa9c7;
+  --color-on-gold: #07080b;
+  --color-scrim: rgb(2 4 8 / 0.72);
+  --color-tint-warn: rgb(217 199 154 / 0.06);
+  --color-tint-bad: rgb(227 125 125 / 0.07);
+  --color-map: #090c12;
+  --color-map-grid: #121823;
+  --color-map-road: #161d29;
+  --color-map-track: #243042;
 
   --font-sans: Inter, system-ui, -apple-system, Roboto, "Noto Sans", sans-serif;
   --font-serif: "Playfair Display", "Noto Serif", serif;
@@ -37,34 +41,69 @@
   }
 }
 
-/* Light theme: same tokens, warm ivory palette. Gold is deepened so accent text stays AA on white. */
+/* Light theme — follows the supplied light dashboard reference: airy grey-white, deep teal accent. */
 :root[data-theme='light'] {
-  --color-bg: #f7f4ee;
-  --color-bg2: #efebe2;
+  --color-bg: #f3f6f6;
+  --color-bg2: #e9efef;
   --color-surface: #ffffff;
-  --color-raised: #f2eee6;
-  --color-line: #e3ddd1;
-  --color-line2: #cfc7b8;
-  --color-gold: #8e6e2a;
-  --color-gold-soft: #6f5520;
-  --color-gold-deep: #5c4519;
-  --color-ivory: #1b201c;
-  --color-mute: #545a53;
-  --color-dim: #6b716a;
-  --color-sage: #5e745c;
-  --color-sage-soft: #4a6347;
-  --color-ok: #2e7d3a;
-  --color-warn: #94650f;
-  --color-bad: #b03e2b;
+  --color-raised: #eef3f3;
+  --color-line: #dde5e6;
+  --color-line2: #c6d2d4;
+  --color-gold: #1e6467;
+  --color-gold-soft: #154a4d;
+  --color-gold-deep: #0f3a3d;
+  --color-ivory: #13222a;
+  --color-mute: #4c5c62;
+  --color-dim: #66767c;
+  --color-sage: #dbe8e8;
+  --color-sage-soft: #2b6b6e;
+  --color-ok: #2e7a55;
+  --color-warn: #9a6a12;
+  --color-bad: #b2453d;
   --color-info: #2b6383;
   --color-on-gold: #ffffff;
-  --color-scrim: rgb(27 32 28 / 0.35);
-  --color-map: #ece7dc;
-  --color-map-grid: #e0d9cb;
-  --color-map-road: #d6cebf;
-  --color-map-track: #c4bba9;
+  --color-scrim: rgb(19 34 42 / 0.35);
+  --color-tint-warn: #fbf4e8;
+  --color-tint-bad: #fbeeee;
+  --color-map: #e6eeee;
+  --color-map-grid: #d9e3e3;
+  --color-map-road: #cbd8d8;
+  --color-map-track: #b3c4c5;
   color-scheme: light;
 }
+
+/* Brand panels (membership card, hero glow). Re-scopes tokens for their children. */
+.brand-panel {
+  background:
+    radial-gradient(120% 80% at 100% 0%, rgb(76 198 234 / 0.14), transparent 60%),
+    linear-gradient(160deg, #111a26 0%, #0b0f16 100%);
+  --color-line: rgb(255 255 255 / 0.08);
+}
+:root[data-theme='light'] .brand-panel {
+  background:
+    radial-gradient(120% 80% at 100% 0%, rgb(255 255 255 / 0.10), transparent 60%),
+    linear-gradient(165deg, #245a5f 0%, #163e43 100%);
+  --color-ivory: #f2f7f7;
+  --color-mute: #c3d6d8;
+  --color-dim: #a7c2c4;
+  --color-line: rgb(255 255 255 / 0.16);
+  --color-line2: rgb(255 255 255 / 0.28);
+  --color-gold: #9fe3ef;
+  --color-gold-soft: #c9f0f6;
+  --color-raised: rgb(255 255 255 / 0.10);
+  --color-on-gold: #10353a;
+  --color-ok: #a6ecc4;
+  color: var(--color-ivory);
+}
+.ambient {
+  background:
+    radial-gradient(60% 90% at 85% 10%, rgb(76 198 234 / 0.10), transparent 70%),
+    radial-gradient(50% 70% at 10% 100%, rgb(27 37 50 / 0.9), transparent 70%),
+    var(--color-bg2);
+}
+.hero-fade { background: linear-gradient(90deg, var(--color-bg2) 0%, rgb(10 12 16 / 0.55) 30%, rgb(10 12 16 / 0.15) 70%, transparent 100%); }
+:root[data-theme='light'] .hero-fade { background: linear-gradient(90deg, #ffffff 0%, rgb(255 255 255 / 0.4) 28%, transparent 60%); }
+:root[data-theme='light'] .ambient { background: linear-gradient(100deg, #ffffff 0%, #f4f8f8 45%, #e8f1f1 100%); }
 
 /* Theme switch: circular reveal via View Transitions (see lib/theme.ts); colour fade fallback. */
 ::view-transition-old(root),
@@ -91,7 +130,7 @@
   button { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
   h1, h2, h3 { text-wrap: balance; }
-  input[type='date']::-webkit-calendar-picker-indicator { filter: invert(0.8); }
+  html:not([data-theme='light']) input[type='date']::-webkit-calendar-picker-indicator { filter: invert(0.8); }
   ::-webkit-scrollbar { width: 10px; height: 10px; }
   ::-webkit-scrollbar-thumb { background: var(--color-line2); border-radius: 10px; border: 2px solid var(--color-bg); }
   @media (prefers-reduced-motion: reduce) {

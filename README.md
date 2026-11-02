@@ -16,6 +16,19 @@ Sign in with **Demo member — Ravi Teja** on `/login` (or email `ravi.teja@exam
 development OTP `246810`). **Demo delegate — Arjun Rao** previews limited delegate access.
 Use the account menu → *View portal as* to switch roles, and *Reset demo data* to start over.
 
+## Portals (v2)
+
+| Portal | Entry | Notes |
+|---|---|---|
+| Public website | `/`, `/benefits`, `/membership-plans`, `/how-it-works`, `/corporate`, `/invite`, `/faqs`, `/contact` | Invite, corporate and contact forms save enquiries that appear in Admin → Members → Invitations & enquiries |
+| Member app | `/home` (demo member on `/login`) | Dashboard follows the supplied reference; global search (Ctrl/⌘ K) |
+| Personal Executive app (S14) | `/login` → *Personal Executive app — Anita* → `/pe` | Mobile-first; check-in, OTP start/end, pause, notes, expenses. Updates the member's request, visit tracking and hour ledger |
+| Operations & admin (S24–S27) | `/login` → choose a staff role → *Admin* → `/admin` | Collapsible sidebar; modules filtered by role. Switch roles in the header (demo). Dispatch, corporate visitors, members, corporate rosters, plans/benefits/policy (maker–checker), services, executives, partners, payments, reports, audit, settings |
+
+Brand palette: dark theme uses #07080B / #0A0C10 / #0E1117 surfaces, #4CC6EA accent, #F2F4F7 / #9298A3 text, #202630 borders.
+Light theme follows the supplied light dashboard reference (deep teal accent). Admin and ops data is fictional (`src/data/opsSeed.ts`);
+staff actions are role-checked in `src/data/opsActions.ts` and written to the audit log.
+
 ## Themes
 
 Dark and light themes share one token set (`src/index.css`; light overrides under

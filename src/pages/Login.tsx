@@ -5,6 +5,8 @@ import { PublicHeader } from '../components/Layout'
 import { Button, Card, DevOtpHint, Field, Input, Notice, OtpInput, SimLabel, useUI } from '../components/ui'
 import { useApp } from '../data/store'
 import { otpService } from '../data/integrations'
+import { ROLE_LABEL } from '../data/opsSeed'
+import type { StaffRole } from '../data/types'
 
 export default function Login() {
   const { state, actions } = useApp()
@@ -19,8 +21,9 @@ export default function Login() {
   const [err, setErr] = useState<string>()
   const [busy, setBusy] = useState(false)
   const [passkey, setPasskey] = useState(false)
+  const [staffRole, setStaffRole] = useState<StaffRole>('ops_supervisor')
 
-  if (state.session.loggedIn) return <Navigate to={from} replace />
+  if (state.session.loggedIn) return <Navigate to={state.session.portal === 'pe' ? '/pe' : state.session.portal === 'admin' ? '/admin' : from} replace />
 
   const submitId = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -95,6 +98,16 @@ export default function Login() {
             <div className="space-y-2">
               <Button className="w-full" icon={<UserRound className="size-4" />} onClick={() => demo('member')}>Demo member — Ravi Teja</Button>
               {delegate && <Button className="w-full" variant="secondary" icon={<Users className="size-4" />} onClick={() => demo(delegate.id)}>Demo delegate — {delegate.name}</Button>}
+            </div>
+            <div className="mt-5 border-t border-line pt-4">
+              <p className="mb-2 text-[12px] uppercase tracking-wider text-dim">Staff portals</p>
+              <Button className="mb-2 w-full" variant="secondary" onClick={() => { actions.demoLogin('PE-ANITA', 'pe'); nav('/pe') }}>Personal Executive app — Anita</Button>
+              <div className="flex gap-2">
+                <select aria-label="Staff role" value={staffRole} onChange={e => setStaffRole(e.target.value as StaffRole)} className="h-10 min-w-0 flex-1 rounded-full border border-line2 bg-bg2 px-3 text-[13px]">
+                  {Object.entries(ROLE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </select>
+                <Button variant="secondary" onClick={() => { actions.demoLogin('staff', 'admin', staffRole); nav('/admin') }}>Admin</Button>
+              </div>
             </div>
           </Card>
           <p className="px-2 text-[12.5px] text-dim">Prototype only: sessions are stored in this browser. No real authentication, MFA or identity verification takes place.</p>

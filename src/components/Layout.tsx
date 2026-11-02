@@ -10,14 +10,15 @@ import { POLICY } from '../data/config'
 import { cx, relTime } from '../lib/format'
 import { Avatar, Button, ConfirmDialog, SimLabel, useUI } from './ui'
 import { setTheme, useTheme } from '../lib/theme'
-import { Moon, Sun } from 'lucide-react'
+import { Moon, Search, Sun } from 'lucide-react'
+import { GlobalSearch } from './GlobalSearch'
 
 export function ThemeToggle() {
   const { resolved } = useTheme()
   const next = resolved === 'dark' ? 'light' : 'dark'
   return (
     <button type="button" onClick={e => setTheme(next, { x: e.clientX, y: e.clientY })} aria-label={`Switch to ${next} theme`} title={`Switch to ${next} theme`}
-      className="relative grid size-9 place-items-center rounded-full text-mute transition-colors hover:bg-raised hover:text-ivory">
+      className="relative grid h-9 w-11 place-items-center rounded-full border border-line bg-surface text-gold transition-colors hover:border-line2">
       <Sun className={cx('absolute size-[18px] transition-all duration-500', resolved === 'dark' ? 'rotate-0 scale-100 opacity-100' : '-rotate-90 scale-50 opacity-0')} aria-hidden />
       <Moon className={cx('absolute size-[18px] transition-all duration-500', resolved === 'light' ? 'rotate-0 scale-100 opacity-100' : 'rotate-90 scale-50 opacity-0')} aria-hidden />
     </button>
@@ -52,7 +53,7 @@ export function Logo({ compact }: { compact?: boolean }) {
       </svg>
       <span className="leading-none">
         <span className="serif block text-[17px] tracking-[0.14em] text-ivory">EZIT ELITE</span>
-        {!compact && <span className="mt-1 block text-[9.5px] tracking-[0.22em] text-gold">MEMBERSHIP & CONCIERGE</span>}
+        <span className={cx('mt-1 block text-[9px] tracking-[0.2em] text-mute', compact && 'hidden xl:block')}>PERSONAL CONCIERGE & FAMILY CARE</span>
       </span>
     </span>
   )
@@ -98,11 +99,17 @@ export function AppLayout() {
   const [meOpen, setMeOpen] = useState(false)
   const [sheet, setSheet] = useState(false)
   const [resetOpen, setResetOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
   const a = actor(state)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setSearchOpen(true) } }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
   const unread = state.notifications.filter(n => !n.read).length
   const moreActive = MORE_ITEMS.some(i => loc.pathname.startsWith(i.to)) || loc.pathname.startsWith('/consultations') || loc.pathname.startsWith('/messages')
 
-  useEffect(() => { setMoreOpen(false); setBellOpen(false); setMeOpen(false); setSheet(false); window.scrollTo(0, 0) }, [loc.pathname])
+  useEffect(() => { setMoreOpen(false); setBellOpen(false); setMeOpen(false); setSheet(false) }, [loc.pathname])
 
   // Prototype session expiry
   useEffect(() => {
@@ -129,7 +136,7 @@ export function AppLayout() {
     <div className="min-h-dvh">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[80] focus:rounded-lg focus:bg-gold focus:px-3 focus:py-2 focus:text-on-gold">Skip to content</a>
       <header className="sticky top-0 z-40 border-b border-line bg-bg/85 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-[1320px] items-center gap-6 px-4 sm:px-6">
           <Link to="/home" aria-label="EZIT ELITE home"><Logo compact /></Link>
           <nav aria-label="Primary" className="hidden flex-1 items-center gap-1 md:flex">
             {PRIMARY.map(i => (
@@ -152,6 +159,7 @@ export function AppLayout() {
             </Popover>
           </nav>
           <div className="ml-auto flex items-center gap-1 md:ml-0">
+            <button type="button" onClick={() => setSearchOpen(true)} aria-label="Search (Ctrl+K)" title="Search (Ctrl+K)" className="grid size-9 place-items-center rounded-full text-mute transition-colors hover:bg-raised hover:text-ivory"><Search className="size-5" aria-hidden /></button>
             <ThemeToggle />
             <Popover label={`Notifications, ${unread} unread`} open={bellOpen} setOpen={setBellOpen} className="w-[min(92vw,380px)]"
               button={<span className="relative"><Bell className="size-5" aria-hidden />{unread > 0 && <span className="absolute -right-1.5 -top-1.5 grid min-w-4 place-items-center rounded-full bg-gold px-1 text-[10px] font-semibold text-on-gold">{unread}</span>}</span>}>
@@ -176,7 +184,7 @@ export function AppLayout() {
               <Link to="/notifications" className="mt-1 block rounded-xl px-2 py-2 text-center text-[13px] text-gold-soft hover:bg-raised">View all notifications</Link>
             </Popover>
             <Popover label="Account menu" open={meOpen} setOpen={setMeOpen} className="w-72"
-              button={<><Avatar name={a.name} src={a.kind === 'member' ? state.member.photo : undefined} size={32} /><span className="hidden text-ivory lg:inline">{a.name.split(' ')[0]}</span><ChevronDown className="hidden size-3.5 lg:block" aria-hidden /></>}>
+              button={<><Avatar name={a.name} src={a.kind === 'member' ? state.member.photo : undefined} size={32} /><span className="hidden text-[14.5px] font-medium text-ivory lg:inline">{a.name}</span><ChevronDown className="hidden size-3.5 lg:block" aria-hidden /></>}>
               <div className="border-b border-line px-3 pb-3 pt-1">
                 <p className="text-sm text-ivory">{a.name}</p>
                 <p className="text-[12.5px] text-dim">{a.kind === 'member' ? `${state.membership.memberNo} · Member` : 'Delegate (limited access)'}</p>
@@ -199,7 +207,7 @@ export function AppLayout() {
 
       {a.kind === 'delegate' && (
         <div className="border-b border-sage/30 bg-sage/10">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-[13px] sm:px-6">
+          <div className="mx-auto flex max-w-[1320px] flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-[13px] sm:px-6">
             <Eye className="size-4 text-sage-soft" aria-hidden />
             <span>Viewing as <strong className="font-medium">{a.name}</strong>, delegate for {state.member.name}. Only permitted services, documents and visits are available.</span>
             <button className="ml-auto text-gold-soft underline-offset-2 hover:underline" onClick={() => { actions.switchActor('member'); nav('/home') }}>Return to member view</button>
@@ -207,12 +215,12 @@ export function AppLayout() {
         </div>
       )}
 
-      <main id="main" className="mx-auto max-w-6xl px-4 pb-28 pt-8 sm:px-6 md:pb-16">
+      <main id="main" className="mx-auto max-w-[1320px] px-4 pb-28 pt-8 sm:px-6 md:pb-16">
         <Outlet />
       </main>
 
       <footer className="hidden border-t border-line md:block">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-6 py-6 text-[12.5px] text-dim">
+        <div className="mx-auto flex max-w-[1320px] flex-wrap items-center gap-x-6 gap-y-2 px-6 py-6 text-[12.5px] text-dim">
           <span className="serif text-mute">Everything that matters, taken care of.</span>
           <span className="flex items-center gap-2"><SimLabel>Prototype</SimLabel> Fictional data; payments, OTP, maps, messaging and partners are simulated.</span>
           <span className="ml-auto flex gap-4"><Link to="/legal/terms" className="hover:text-ivory">Terms</Link><Link to="/legal/privacy" className="hover:text-ivory">Privacy</Link><Link to="/support" className="hover:text-ivory">Support</Link></span>
@@ -258,6 +266,7 @@ export function AppLayout() {
         </div>
       )}
 
+      <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
       <ConfirmDialog open={resetOpen} onClose={() => setResetOpen(false)} tone="danger" confirmLabel="Reset demo data" title="Reset all demo data?"
         onConfirm={() => { actions.resetDemo(); setResetOpen(false); toast({ tone: 'ok', title: 'Demo data reset' }); nav('/') }}>
         This restores the original sample member, requests, invoices and documents, and signs you out. Changes you made in this browser will be lost.
@@ -266,17 +275,62 @@ export function AppLayout() {
   )
 }
 
+const PUBLIC_NAV = [['Benefits', '/benefits'], ['Membership', '/membership-plans'], ['How It Works', '/how-it-works'], ['Corporate', '/corporate'], ['FAQs', '/faqs']] as const
+
 export function PublicHeader() {
+  const [open, setOpen] = useState(false)
+  const loc = useLocation()
+  useEffect(() => setOpen(false), [loc.pathname])
   return (
-    <header className="border-b border-line">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Link to="/" aria-label="EZIT ELITE"><Logo /></Link>
-        <div className="flex items-center gap-2">
+    <header className="sticky top-0 z-40 border-b border-line bg-bg/80 backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-[1320px] items-center gap-6 px-4 sm:px-6">
+        <Link to="/" aria-label="EZIT ELITE home"><Logo /></Link>
+        <nav aria-label="Main" className="hidden flex-1 justify-center gap-1 lg:flex">
+          {PUBLIC_NAV.map(([l, to]) => (
+            <NavLink key={to} to={to} className={({ isActive }) => cx('rounded-full px-3.5 py-2 text-[14px] transition-colors', isActive ? 'text-gold' : 'text-mute hover:text-ivory')}>{l}</NavLink>
+          ))}
+        </nav>
+        <div className="ml-auto flex items-center gap-2 lg:ml-0">
           <ThemeToggle />
-          <Button variant="ghost" size="sm" to="/login">Sign in</Button>
-          <Button size="sm" to="/apply">Apply</Button>
+          <Button variant="ghost" size="sm" to="/login" className="hidden sm:inline-flex">Sign In</Button>
+          <Button size="sm" to="/invite" className="hidden sm:inline-flex">Get Exclusive Invite</Button>
+          <button className="grid size-9 place-items-center rounded-full text-mute hover:text-ivory lg:hidden" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X className="size-5" /> : <Menu className="size-5" />}</button>
         </div>
       </div>
+      {open && (
+        <nav aria-label="Main" className="border-t border-line bg-bg px-4 pb-5 pt-2 lg:hidden">
+          {PUBLIC_NAV.map(([l, to]) => <NavLink key={to} to={to} className="block border-b border-line py-3 text-[15px] text-ivory">{l}</NavLink>)}
+          <NavLink to="/contact" className="block border-b border-line py-3 text-[15px] text-ivory">Contact</NavLink>
+          <div className="mt-4 grid grid-cols-2 gap-2"><Button variant="secondary" to="/login">Sign In</Button><Button to="/invite">Get Invite</Button></div>
+        </nav>
+      )}
     </header>
   )
+}
+
+export function PublicFooter() {
+  return (
+    <footer className="border-t border-line bg-bg2">
+      <div className="mx-auto grid max-w-[1320px] gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+        <div>
+          <Logo />
+          <p className="mt-4 max-w-xs text-sm text-mute">A private membership for the responsibilities that matter — handled by people you can trust.</p>
+          <p className="mt-4 flex items-center gap-2 text-[12px] text-dim"><SimLabel>Prototype</SimLabel> Fictional data; integrations simulated.</p>
+        </div>
+        {[['Membership', [['Benefits', '/benefits'], ['Plans', '/membership-plans'], ['How it works', '/how-it-works'], ['Corporate', '/corporate']]],
+          ['Members', [['Sign in', '/login'], ['Get an invitation', '/invite'], ['Apply', '/apply']]],
+          ['Company', [['FAQs', '/faqs'], ['Contact & support', '/contact'], ['Terms', '/legal/terms'], ['Privacy', '/legal/privacy']]]].map(([h, links]) => (
+          <div key={h as string}>
+            <p className="mb-3 text-[12px] uppercase tracking-[0.16em] text-dim">{h as string}</p>
+            <ul className="space-y-2 text-sm">{(links as string[][]).map(([l, to]) => <li key={to}><Link to={to} className="text-mute hover:text-gold">{l}</Link></li>)}</ul>
+          </div>
+        ))}
+      </div>
+      <div className="border-t border-line py-5 text-center text-[12px] text-dim">© EZIT ELITE · Hyderabad · Mumbai · Bengaluru · Delhi-NCR</div>
+    </footer>
+  )
+}
+
+export function PublicShell({ children }: { children: ReactNode }) {
+  return <div className="min-h-dvh"><PublicHeader /><main>{children}</main><PublicFooter /></div>
 }

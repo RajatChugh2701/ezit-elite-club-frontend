@@ -1,8 +1,12 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { useApp } from './data/store'
 import { AppLayout } from './components/Layout'
-import Landing from './pages/Landing'
+import { PublicHome, BenefitsPage, PlansPage, HowItWorksPage, CorporatePage, InvitePage, FaqPage, ContactPage } from './pages/PublicSite'
+import { PELayout, PEJobs, PEJob, PEProfile } from './pages/pe/PEApp'
+import { AdminLayout } from './pages/admin/shared'
+import { AdminOverview, Dispatch, Visitors, AdminRequests } from './pages/admin/Operations'
+import { Members, Corporates, PlansConfig, ServicesAdmin, Executives, Partners, PaymentsAdmin, Reports, Audit, SettingsAdmin } from './pages/admin/Management'
 import Login from './pages/Login'
 import Apply from './pages/Apply'
 import Checkout from './pages/Checkout'
@@ -38,13 +42,53 @@ function RequireAuth({ children }: { children: ReactNode }) {
   const { state } = useApp()
   const loc = useLocation()
   if (!state.session.loggedIn) return <Navigate to="/login" replace state={{ from: loc.pathname + loc.search }} />
+  if (state.session.portal === 'pe') return <Navigate to="/pe" replace />
+  if (state.session.portal === 'admin') return <Navigate to="/admin" replace />
   return <>{children}</>
+}
+
+// Every new page starts at the top (tab/filter changes via ?query keep position; #anchors are respected).
+function ScrollToTop() {
+  const { pathname, hash } = useLocation()
+  useEffect(() => { if (!hash) window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior }) }, [pathname, hash])
+  return null
 }
 
 export default function App() {
   return (
+    <>
+    <ScrollToTop />
     <Routes>
-      <Route path="/" element={<Landing />} />
+      <Route path="/" element={<PublicHome />} />
+      <Route path="/benefits" element={<BenefitsPage />} />
+      <Route path="/membership-plans" element={<PlansPage />} />
+      <Route path="/how-it-works" element={<HowItWorksPage />} />
+      <Route path="/corporate" element={<CorporatePage />} />
+      <Route path="/invite" element={<InvitePage />} />
+      <Route path="/faqs" element={<FaqPage />} />
+      <Route path="/contact" element={<ContactPage />} />
+      <Route path="/pe" element={<PELayout />}>
+        <Route index element={<PEJobs />} />
+        <Route path="job/:id" element={<PEJob />} />
+        <Route path="profile" element={<PEProfile />} />
+      </Route>
+      <Route path="/admin" element={<AdminLayout />}>
+        <Route index element={<AdminOverview />} />
+        <Route path="members" element={<Members />} />
+        <Route path="corporates" element={<Corporates />} />
+        <Route path="plans" element={<PlansConfig />} />
+        <Route path="services" element={<ServicesAdmin />} />
+        <Route path="requests" element={<AdminRequests />} />
+        <Route path="dispatch" element={<Dispatch />} />
+        <Route path="visitors" element={<Visitors />} />
+        <Route path="executives" element={<Executives />} />
+        <Route path="partners" element={<Partners />} />
+        <Route path="payments" element={<PaymentsAdmin />} />
+        <Route path="reports" element={<Reports />} />
+        <Route path="audit" element={<Audit />} />
+        <Route path="settings" element={<SettingsAdmin />} />
+        <Route path="*" element={<NotFound inApp />} />
+      </Route>
       <Route path="/login" element={<Login />} />
       <Route path="/apply" element={<Apply />} />
       <Route path="/checkout" element={<Checkout />} />
@@ -79,5 +123,6 @@ export default function App() {
         <Route path="*" element={<NotFound inApp />} />
       </Route>
     </Routes>
+    </>
   )
 }

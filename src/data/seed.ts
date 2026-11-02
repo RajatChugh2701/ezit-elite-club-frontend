@@ -3,8 +3,9 @@
 
 import type { AppState, Appointment, LedgerEntry, ServiceRequest, TimelineEvent } from './types'
 import { addDays, pad, toISODate } from '../lib/format'
+import { createOpsSeed } from './opsSeed'
 
-export const STATE_VERSION = 3
+export const STATE_VERSION = 4
 
 export function createSeed(): AppState {
   const now = new Date()
@@ -394,7 +395,8 @@ export function createSeed(): AppState {
     ],
     aiMessages: [],
     applications: [],
-    session: { loggedIn: false, actorId: 'member' },
+    session: { loggedIn: false, actorId: 'member', portal: 'member' },
+    ops: createOpsSeed(),
     counters: { request: 24040, appointment: 1010, notification: 100, document: 20, invoice: 150, payment: 10, support: 3010, approval: 10, delegate: 10, beneficiary: 10, finance: 2010, event: 1, ledger: 100, refund: 5, share: 10, msg: 10, app: 1 },
   }
 }

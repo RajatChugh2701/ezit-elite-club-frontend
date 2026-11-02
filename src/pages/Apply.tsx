@@ -9,7 +9,10 @@ import { otpService } from '../data/integrations'
 import type { Address, Application, MemberCategory } from '../data/types'
 import { nowISO } from '../lib/format'
 
-const STEPS = ['Membership', 'Identity', 'Contact', 'Addresses', 'Preferences', 'Eligibility', 'Consent', 'Review']
+// Displayed order → body key. Preferences (4) are shown with Contact (2); 8 = family & nominees.
+const FLOW = [0, 1, 2, 5, 3, 8, 6, 7]
+const STEPS = ['Membership', 'Identity', 'Contact & preferences', 'Eligibility', 'Addresses', 'Family & nominees', 'Consent', 'Review']
+type FamilyEntry = { name: string; relationship: string; phone: string; city: string; nominee: boolean; emergency: boolean }
 const emptyAddr = (country = 'India'): Address => ({ line1: '', line2: '', city: '', state: '', postcode: '', country })
 const CORP_INVITES: Record<string, { org: string; allocation: string }> = {
   'ACME-7F3K': { org: 'Acme Technologies Pvt Ltd (fictional sponsor)', allocation: 'Elite 1 CORP IND · 15 executive hours · 5 consultations · contract year 2026–27' },
@@ -31,9 +34,10 @@ export default function Apply() {
     overseas: emptyAddr('United Kingdom'), residential: emptyAddr(), serviceSame: true, service: emptyAddr(), billingSame: true, billing: emptyAddr(), homeCity: 'hyderabad',
     timezone: initialCat === 'NRI' ? 'Europe/London' : 'Asia/Kolkata', language: 'English', contactWindow: '9:00 AM – 8:00 PM',
     nriAttest: false, passportCountry: 'India', incomeBand: '', incomeAttest: false, inviteCode: '', employeeId: '', workEmail: '', sponsor: null as null | { org: string; allocation: string },
-    terms: false, privacy: false, sensitive: false, marketing: false,
+    terms: false, privacy: false, sensitive: false, marketing: false, family: [] as FamilyEntry[],
   })
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF(x => ({ ...x, [k]: v }))
+  const setFam = (n: number, p: Partial<FamilyEntry>) => setF(x => ({ ...x, family: x.family.map((m, i) => (i === n ? { ...m, ...p } : m)) }))
   const setAddr = (k: 'overseas' | 'residential' | 'service' | 'billing', p: Partial<Address>) => setF(x => ({ ...x, [k]: { ...x[k], ...p } }))
   const [done, setDone] = useState<Application>()
 
@@ -67,32 +71,34 @@ export default function Apply() {
   }
 
   const validate = () => {
+    const k = FLOW[step]
     const e: Record<string, string> = {}
     const req = (k: string, v: string, msg = 'Required') => { if (!v.trim()) e[k] = msg }
     const addr = (k: string, a: Address) => { req(k + '.line1', a.line1); req(k + '.city', a.city); req(k + '.postcode', a.postcode) }
-    if (step === 0 && !f.plan) e.plan = 'Choose a plan.'
-    if (step === 1) {
+    if (k === 0 && !f.plan) e.plan = 'Choose a plan.'
+    if (k === 1) {
       req('name', f.name, 'Enter your full name as on your ID.')
       req('dob', f.dob, 'Enter your date of birth.')
       if (f.dob && new Date(f.dob) > new Date(Date.now() - 18 * 365.25 * 86400000)) e.dob = 'Members must be 18 or older.'
       req('residence', f.residence)
     }
-    if (step === 2) {
+    if (k === 2) {
       if (!f.emailVerified) e.email = 'Verify your email address.'
       if (!f.phoneVerified) e.phone = 'Verify your mobile number.'
     }
-    if (step === 3) {
+    if (k === 3) {
       if (isNRI) addr('overseas', f.overseas)
       else addr('residential', f.residential)
       if (isNRI || !f.serviceSame) addr('service', f.service)
       if (!f.billingSame) addr('billing', f.billing)
     }
-    if (step === 5) {
+    if (k === 5) {
       if (isNRI && !f.nriAttest) e.nriAttest = 'Confirm your NRI status.'
       if (f.category === 'IND') { req('incomeBand', f.incomeBand, 'Select your income band.'); if (!f.incomeAttest) e.incomeAttest = 'Confirm the declaration.' }
       if (isCorp && !f.sponsor) e.inviteCode = 'Verify your corporate invitation.'
     }
-    if (step === 6) { if (!f.terms) e.terms = 'You must accept the membership terms.'; if (!f.privacy) e.privacy = 'You must acknowledge the privacy notice.' }
+    if (k === 6) { if (!f.terms) e.terms = 'You must accept the membership terms.'; if (!f.privacy) e.privacy = 'You must acknowledge the privacy notice.' }
+    if (k === 8) f.family.forEach((m, n) => { if (!m.name.trim()) e['fam' + n] = 'Name is required.'; else if (!m.relationship) e['fam' + n] = 'Choose a relationship.' })
     setErrors(e)
     return !Object.keys(e).length
   }
@@ -105,7 +111,7 @@ export default function Apply() {
       status: isCorp ? 'sponsor_approval_pending' : 'pending_payment',
       audit: [{ id: 'A1', at: nowISO(), actor: f.name, label: 'Application submitted' }, { id: 'A2', at: nowISO(), actor: 'System', label: 'Email and mobile verified (simulated OTP)' }],
       sponsor: f.sponsor ? { org: f.sponsor.org, employeeId: f.employeeId, allocation: f.sponsor.allocation } : undefined,
-      data: { residence: f.residence, homeCity: f.homeCity, timezone: f.timezone, whatsapp: f.whatsapp, billing: f.billingSame ? (isNRI ? f.overseas : f.residential) : f.billing },
+      data: { family: f.family, residence: f.residence, homeCity: f.homeCity, timezone: f.timezone, whatsapp: f.whatsapp, billing: f.billingSame ? (isNRI ? f.overseas : f.residential) : f.billing },
     }
     if (isCorp) app.audit.push({ id: 'A3', at: nowISO(), actor: 'System', label: `Sponsor allocation requested from ${f.sponsor!.org}` })
     actions.saveApplication(app)
@@ -267,6 +273,27 @@ export default function Apply() {
         <Checkbox checked={f.marketing} onChange={v => set('marketing', v)} label="Send me occasional updates about new services" description="Optional." />
       </div>
     ),
+    8: (
+      <div className="space-y-5">
+        <Notice title="Beneficiaries are not account users">Adding family here lets your executive help them. It does not give anyone access to your account — you can invite delegates with specific permissions after activation.</Notice>
+        {f.family.length === 0 && <p className="text-sm text-dim">No family members added yet. This step is optional.</p>}
+        {f.family.map((m, n) => (
+          <fieldset key={n} className="rounded-xl border border-line p-4">
+            <legend className="px-1 text-sm text-mute">Family member {n + 1}</legend>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Full name" required error={errors['fam' + n]} htmlFor={'fn' + n}><Input id={'fn' + n} value={m.name} onChange={e => setFam(n, { name: e.target.value })} /></Field>
+              <Field label="Relationship" required htmlFor={'fr' + n}><Select id={'fr' + n} value={m.relationship} onChange={e => setFam(n, { relationship: e.target.value })}><option value="">Select</option>{['Spouse', 'Mother', 'Father', 'Son', 'Daughter', 'Sibling', 'Parent-in-law', 'Other'].map(x => <option key={x}>{x}</option>)}</Select></Field>
+              <Field label="Mobile" htmlFor={'fp' + n}><Input id={'fp' + n} type="tel" value={m.phone} onChange={e => setFam(n, { phone: e.target.value })} /></Field>
+              <Field label="City in India" htmlFor={'fc' + n}><Select id={'fc' + n} value={m.city} onChange={e => setFam(n, { city: e.target.value })}>{CITIES.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
+              <Checkbox checked={m.nominee} onChange={v => setFam(n, { nominee: v })} label="Nominee" description="Recorded for benefits that need a nominee." />
+              <Checkbox checked={m.emergency} onChange={v => setFam(n, { emergency: v })} label="Emergency contact" />
+            </div>
+            <Button size="sm" variant="ghost" className="mt-2" onClick={() => setF(x => ({ ...x, family: x.family.filter((_, i) => i !== n) }))}>Remove</Button>
+          </fieldset>
+        ))}
+        <Button variant="secondary" disabled={f.family.length >= 6} onClick={() => setF(x => ({ ...x, family: [...x.family, { name: '', relationship: '', phone: '', city: x.homeCity, nominee: false, emergency: false }] }))}>Add family member</Button>
+      </div>
+    ),
     7: (
       <div className="space-y-5">
         <KV items={[
@@ -274,7 +301,7 @@ export default function Apply() {
           ['Email', <span key="e">{f.email} <Badge tone="green">Verified</Badge></span>], ['Mobile', <span key="m">{f.phoneCc} {f.phone} <Badge tone="green">Verified</Badge></span>],
           ['WhatsApp updates', f.whatsapp ? 'Yes' : 'No'], ['Home service city', CITIES.find(c => c.id === f.homeCity)?.name],
           ['Service address', isNRI || !f.serviceSame ? `${f.service.line1}, ${f.service.city}` : 'Same as residential'],
-          ['Time zone', f.timezone], ['Language', f.language], ...(isCorp ? [['Sponsor', f.sponsor?.org] as [string, string]] : []),
+          ['Time zone', f.timezone], ['Language', f.language], ['Family & nominees', f.family.length ? f.family.map(m => `${m.name} (${m.relationship}${m.nominee ? ', nominee' : ''})`).join(', ') : 'None added'], ...(isCorp ? [['Sponsor', f.sponsor?.org] as [string, string]] : []),
         ]} />
         <Notice>{isCorp ? 'Submitting sends your allocation to your sponsor for approval.' : 'Next, review your plan quote and complete a simulated payment.'}</Notice>
       </div>
@@ -289,7 +316,7 @@ export default function Apply() {
         <h1 className="serif mb-8 text-3xl sm:text-4xl">{STEPS[step]}</h1>
         <Stepper steps={STEPS} current={step} onStep={i => setStep(i)} />
         <Card className="p-5 sm:p-8">
-          {body[step]}
+          {body[FLOW[step]]}{FLOW[step] === 2 && <div className="mt-8 border-t border-line pt-6"><h2 className="mb-4 text-[15px]">Preferences</h2>{body[4]}</div>}
           <div className="mt-8 flex justify-between gap-3 border-t border-line pt-5">
             <Button variant="secondary" onClick={() => (step ? setStep(step - 1) : nav('/'))}>{step ? 'Back' : 'Cancel'}</Button>
             {step < STEPS.length - 1 ? <Button onClick={next}>Continue</Button> : <Button onClick={submit}>{isCorp ? 'Submit for sponsor approval' : 'Continue to checkout'}</Button>}

@@ -164,6 +164,20 @@ export default function RequestWizard() {
     ),
     3: (
       <div className="space-y-5">
+        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="radiogroup" aria-label="Choose a date">
+          {Array.from({ length: 14 }, (_, n) => addDays(new Date(), n + 1)).map(dt => {
+            const iso = toISODate(dt)
+            const open = svc ? serviceSlots(state, { city: d.city, date: iso, hours: d.expectedHours, mode: d.mode }).filter(x => x.available).length : 0
+            return (
+              <button key={iso} type="button" role="radio" aria-checked={d.date === iso} onClick={() => { setD(x => ({ ...x, date: iso, slot: undefined })); setHoldUntil(undefined) }}
+                className={cx('w-[68px] shrink-0 rounded-xl border py-2 text-center transition-colors', d.date === iso ? 'border-gold bg-gold/10' : 'border-line bg-bg2 hover:border-line2', !open && 'opacity-45')}>
+                <span className="block text-[11px] uppercase text-dim">{dt.toLocaleDateString('en-IN', { weekday: 'short' })}</span>
+                <span className="block text-lg leading-tight">{dt.getDate()}</span>
+                <span className="block text-[10.5px] text-dim">{open ? `${open} slots` : 'Full'}</span>
+              </button>
+            )
+          })}
+        </div>
         <div className="flex flex-wrap items-end gap-4">
           <Field label="Preferred date" htmlFor="date"><Input id="date" type="date" min={toISODate(new Date())} max={toISODate(addDays(new Date(), 60))} value={d.date} onChange={e => { setD(x => ({ ...x, date: e.target.value, slot: undefined })); setHoldUntil(undefined) }} className="w-48" /></Field>
           {svc && svc.delivery.length > 1 && <Segmented label="Delivery" value={d.mode} onChange={v => setD(x => ({ ...x, mode: v, slot: undefined }))} options={svc.delivery.map(m => ({ value: m, label: m === 'in_person' ? 'In person' : 'Remote' }))} />}

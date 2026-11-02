@@ -26,6 +26,7 @@ export default function Assistant() {
   const end = useRef<HTMLDivElement>(null)
   useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }) }, [state.aiMessages.length, typing])
   if (!canAccessArea(state, 'assistant')) return <AccessDenied what="the AI concierge" />
+  if (!state.ops.settings.aiAssistantEnabled) return <AccessDenied reason="not_found" what="AI concierge (temporarily disabled by the administrator)" />
   const consent = state.consents.find(c => c.key === 'ai_processing')?.granted
   const pe = execById(state.membership.peId)!
 

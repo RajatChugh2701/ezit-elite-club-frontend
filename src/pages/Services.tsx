@@ -24,9 +24,9 @@ export default function Services() {
   const set = (k: string, v: string) => { const p = new URLSearchParams(params); if (v === 'all' || !v) p.delete(k); else p.set(k, v); setParams(p, { replace: true }) }
   const isDelegate = actor(state).kind === 'delegate'
 
-  const list = useMemo(() => SERVICES.filter(s =>
+  const list = useMemo(() => SERVICES.filter(s => !state.ops.catalogueDisabled.includes(s.id) &&
     (cat === 'all' || s.categoryId === cat) && (city === 'all' || s.cities.includes(city as never)) && (mode === 'all' || s.delivery.includes(mode as never)) &&
-    (!q.trim() || `${s.name} ${s.summary} ${categoryName(s.categoryId)}`.toLowerCase().includes(q.trim().toLowerCase()))), [cat, city, mode, q])
+    (!q.trim() || `${s.name} ${s.summary} ${categoryName(s.categoryId)}`.toLowerCase().includes(q.trim().toLowerCase()))), [cat, city, mode, q, state.ops.catalogueDisabled])
   const filtered = cat !== 'all' || city !== 'all' || mode !== 'all' || q.trim()
   const hrs = balance(state, 'hours').available
 
