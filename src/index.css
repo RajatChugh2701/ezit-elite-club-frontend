@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source "."; /* scan src/ even when Vite runs from mobile/ (PE app build) */
 
 /* Design tokens. Fonts: Inter + Playfair Display (both SIL OFL, Google Fonts).
    Token names are semantic-by-history: `gold` is the brand ACCENT (cyan in dark, deep teal in light),
@@ -137,6 +138,19 @@
     *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
   }
 }
+
+/* Native PE app (mobile/index.html adds .pe-app): touch behaviour and phone sizing. */
+.pe-app body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
+.pe-app :is(a, button, summary, [role='tab'], [role='radio']) { -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+.pe-app :is(a, button):active:not(:disabled) { opacity: 0.7; }
+.pe-app main header.mb-8 { margin-bottom: 1.25rem; }
+.pe-app main header.mb-8 > a:first-child { display: none; } /* the app bar has the back button */
+.pe-app main h1.serif { font-size: 1.85rem; }
+.pe-app main :is(.p-5, .p-6) { padding: 1rem; } /* nested cards keep more width on phones */
+.pe-app main select { font-size: 14px; padding-left: 0.75rem; }
+.pe-app [role='dialog'][aria-modal='true'] > .relative { padding-bottom: env(safe-area-inset-bottom); }
+.pe-app [aria-live='polite'].fixed { bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+.pe-app .ambient.min-h-dvh { padding-top: calc(2.5rem + env(safe-area-inset-top)); padding-bottom: calc(2.5rem + env(safe-area-inset-bottom)); }
 
 @layer components {
   .serif { font-family: var(--font-serif); letter-spacing: -0.01em; }

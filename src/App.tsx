@@ -3,7 +3,7 @@ import { useEffect, type ReactNode } from 'react'
 import { useApp } from './data/store'
 import { AppLayout } from './components/Layout'
 import { PublicHome, BenefitsPage, PlansPage, HowItWorksPage, CorporatePage, InvitePage, FaqPage, ContactPage } from './pages/PublicSite'
-import { PELayout, PEJobs, PEJob, PEProfile } from './pages/pe/PEApp'
+import { peRoutes } from './pages/pe/peRoutes'
 import { AdminLayout } from './pages/admin/shared'
 import { AdminOverview, Dispatch, Visitors, AdminRequests } from './pages/admin/Operations'
 import { Members, Corporates, PlansConfig, ServicesAdmin, Executives, Partners, PaymentsAdmin, Reports, Audit, SettingsAdmin } from './pages/admin/Management'
@@ -67,11 +67,7 @@ export default function App() {
       <Route path="/invite" element={<InvitePage />} />
       <Route path="/faqs" element={<FaqPage />} />
       <Route path="/contact" element={<ContactPage />} />
-      <Route path="/pe" element={<PELayout />}>
-        <Route index element={<PEJobs />} />
-        <Route path="job/:id" element={<PEJob />} />
-        <Route path="profile" element={<PEProfile />} />
-      </Route>
+      {peRoutes}
       <Route path="/admin" element={<AdminLayout />}>
         <Route index element={<AdminOverview />} />
         <Route path="members" element={<Members />} />

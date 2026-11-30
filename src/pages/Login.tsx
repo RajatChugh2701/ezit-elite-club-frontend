@@ -101,7 +101,7 @@ export default function Login() {
             </div>
             <div className="mt-5 border-t border-line pt-4">
               <p className="mb-2 text-[12px] uppercase tracking-wider text-dim">Staff portals</p>
-              <Button className="mb-2 w-full" variant="secondary" onClick={() => { actions.demoLogin('PE-ANITA', 'pe'); nav('/pe') }}>Personal Executive app — Anita</Button>
+              <Button className="mb-2 w-full" variant="secondary" to="/pe/login">Personal Executive portal — Anita</Button>
               <div className="flex gap-2">
                 <select aria-label="Staff role" value={staffRole} onChange={e => setStaffRole(e.target.value as StaffRole)} className="h-10 min-w-0 flex-1 rounded-full border border-line2 bg-bg2 px-3 text-[13px]">
                   {Object.entries(ROLE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}

@@ -72,7 +72,7 @@ function useOutside(open: boolean, close: () => void) {
   return ref
 }
 
-function Popover({ label, button, children, open, setOpen, align = 'right', className }: { label: string; button: ReactNode; children: ReactNode; open: boolean; setOpen: (v: boolean) => void; align?: 'left' | 'right'; className?: string }) {
+export function Popover({ label, button, children, open, setOpen, align = 'right', className }: { label: string; button: ReactNode; children: ReactNode; open: boolean; setOpen: (v: boolean) => void; align?: 'left' | 'right'; className?: string }) {
   const ref = useOutside(open, () => setOpen(false))
   return (
     <div ref={ref} className="relative">

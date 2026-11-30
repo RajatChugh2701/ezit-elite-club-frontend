@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- viewport-fit=cover: the app draws under notches/system bars and pads with env(safe-area-inset-*) -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+    <meta name="theme-color" content="#07080B" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="icon" href="/favicon.svg" />
+    <script>
+      // Set theme before first paint to avoid a flash.
+      (function () {
+        var p = 'system'
+        try { p = localStorage.getItem('ezit-theme') || 'system' } catch (e) {}
+        if (p === 'system') p = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+        document.documentElement.dataset.theme = p
+      })()
+    </script>
+    <title>EZIT ELITE PE</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/pe-main.tsx"></script>
+  </body>
+</html>
